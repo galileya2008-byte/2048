@@ -34,6 +34,23 @@
       overflow-x: hidden;
     }
 
+    body.dark-theme {
+      --bg: #0f141f;
+      --card: rgba(22, 29, 43, 0.84);
+      --text: #ecf2ff;
+      --muted: #aab7d4;
+      --line: rgba(236, 242, 255, 0.14);
+      --accent: #7ea6ff;
+      --accent2: #4d78db;
+      --accent3: #9ab8ff;
+      --shadow: 0 18px 54px rgba(0, 0, 0, 0.4);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(126, 166, 255, 0.2), transparent 30%),
+        radial-gradient(circle at 88% 18%, rgba(77, 120, 219, 0.16), transparent 32%),
+        radial-gradient(circle at 48% 95%, rgba(154, 184, 255, 0.12), transparent 38%),
+        var(--bg);
+    }
+
     .neuro-bg {
       position: fixed;
       inset: 0;
@@ -91,6 +108,10 @@
       line-height: 1.55;
     }
 
+    body.dark-theme .lead {
+      color: #c4d2ee;
+    }
+
     .hero-actions {
       display: flex;
       gap: 10px;
@@ -113,6 +134,11 @@
       font-size: 13px;
       color: #42506a;
       text-align: center;
+    }
+
+    body.dark-theme .hero-chip {
+      color: #c4d2ee;
+      background: rgba(25, 33, 49, 0.84);
     }
 
     .sections {
@@ -364,6 +390,16 @@
       color: #18306a;
     }
 
+    body.dark-theme .focus-note {
+      color: #d7e2fb;
+      border-color: rgba(126, 166, 255, 0.35);
+      background: linear-gradient(135deg, rgba(126,166,255,0.12), rgba(77,120,219,0.22));
+    }
+
+    body.dark-theme .focus-note strong {
+      color: #ecf2ff;
+    }
+
     .modal {
       position: fixed;
       inset: 0;
@@ -388,11 +424,22 @@
       border: 1px solid rgba(255,255,255,0.8);
     }
 
+    body.dark-theme .modal-card {
+      background: #172133;
+      border-color: rgba(236, 242, 255, 0.18);
+    }
+
     .modal-card h2 {
       margin: 0 0 10px;
       font-size: 34px;
       letter-spacing: -0.05em;
     }
+
+    body.dark-theme .v2 { background: linear-gradient(135deg, #273247, #2f3b53); color: #f2f6ff; }
+    body.dark-theme .v4 { background: linear-gradient(135deg, #2d3a52, #374764); color: #f2f6ff; }
+    body.dark-theme .v8 { background: linear-gradient(135deg, #355078, #41608f); color: #f2f6ff; }
+    body.dark-theme .v16 { background: linear-gradient(135deg, #3f6195, #4970ac); color: #f2f6ff; }
+    body.dark-theme .v32 { background: linear-gradient(135deg, #4e78ba, #5b86cb); color: #ffffff; }
 
     @media (max-width: 640px) {
       body { padding: 12px; }
@@ -467,6 +514,7 @@
     <section class="controls">
       <button id="newGameBtn">Новая игра</button>
       <button class="secondary" id="undoBtn">Шаг назад</button>
+      <button class="secondary" id="themeToggleBtn">Темная тема</button>
     </section>
 
     <section class="game-wrap">
@@ -504,6 +552,7 @@
     const modalText = document.getElementById('modalText');
     const startGameBtn = document.getElementById('startGameBtn');
     const scrollInfoBtn = document.getElementById('scrollInfoBtn');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
 
     let grid = [];
     let score = 0;
@@ -742,6 +791,13 @@
       modal.classList.remove('show');
     }
 
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
+      document.body.classList.toggle('dark-theme', isDark);
+      themeToggleBtn.textContent = isDark ? 'Светлая тема' : 'Темная тема';
+      localStorage.setItem('neuro2048Theme', isDark ? 'dark' : 'light');
+    }
+
     document.addEventListener('keydown', (e) => {
       const keys = {
         ArrowLeft: 'left',
@@ -774,6 +830,10 @@
     document.getElementById('newGameBtn').addEventListener('click', newGame);
     document.getElementById('undoBtn').addEventListener('click', undo);
     document.getElementById('modalBtn').addEventListener('click', newGame);
+    themeToggleBtn.addEventListener('click', () => {
+      const isDarkNow = document.body.classList.contains('dark-theme');
+      applyTheme(isDarkNow ? 'light' : 'dark');
+    });
     startGameBtn.addEventListener('click', () => {
       document.getElementById('game').scrollIntoView({ behavior: 'smooth', block: 'start' });
       setMessage('Добро пожаловать в практику', 'Сделайте первый ход и наблюдайте, как система реагирует на ваши решения.');
@@ -783,6 +843,9 @@
     });
     window.addEventListener('resize', render);
 
+    const savedTheme = localStorage.getItem('neuro2048Theme');
+    const preferredDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    applyTheme(savedTheme || (preferredDark ? 'dark' : 'light'));
     bestEl.textContent = best;
     newGame();
   </script>
