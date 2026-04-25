@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Нейрографика 2048</title>
+  <style>
+    :root {
+      --bg: #f2f4f8;
+      --card: rgba(255, 255, 255, 0.9);
+      --text: #16181d;
+      --muted: #677185;
+      --line: rgba(22, 24, 29, 0.1);
+      --accent: #3a7afe;
+      --accent2: #2d66d8;
+      --accent3: #8bb3ff;
+      --good: #1fa37a;
+      --shadow: 0 18px 54px rgba(24, 34, 64, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(58, 122, 254, 0.14), transparent 30%),
+        radial-gradient(circle at 88% 18%, rgba(139, 179, 255, 0.14), transparent 32%),
+        radial-gradient(circle at 48% 95%, rgba(58, 122, 254, 0.1), transparent 38%),
+        var(--bg);
+      padding: 18px;
+      overflow-x: hidden;
+    }
+
+    .neuro-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.2;
+      z-index: 0;
+    }
+
+    .neuro-bg svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      width: min(760px, 100%);
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    .landing {
+      display: grid;
+      gap: 12px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(58, 122, 254, 0.26);
+      background: rgba(58, 122, 254, 0.08);
+      color: #2b5fd3;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .landing h2 {
+      margin: 0;
+      font-size: clamp(30px, 5.8vw, 52px);
+      line-height: 0.94;
+      letter-spacing: -0.04em;
+    }
+
+    .lead {
+      font-size: 16px;
+      color: #4c5669;
+      max-width: 60ch;
+      line-height: 1.55;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .hero-note {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(120px, 1fr));
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .hero-chip {
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.9);
+      padding: 10px 12px;
+      font-size: 13px;
+      color: #42506a;
+      text-align: center;
+    }
+
+    .sections {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .section-card {
+      border-radius: 18px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.88);
+    }
+
+    .section-card h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+    }
+
+    .section-card p {
+      font-size: 14px;
+    }
+
+    .game-shell {
+      display: grid;
+      gap: 16px;
+    }
+
+    .top {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: var(--shadow);
+      border-radius: 24px;
+      backdrop-filter: blur(12px);
+      padding: 20px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(34px, 7vw, 62px);
+      line-height: 0.9;
+      letter-spacing: -0.05em;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(90px, 1fr));
+      gap: 10px;
+      min-width: 220px;
+    }
+
+    .stat {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .stat span {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 24px;
+      margin-top: 3px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 0;
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-weight: 850;
+      cursor: pointer;
+      transition: 0.2s ease;
+      color: white;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 10px 20px rgba(58, 122, 254, 0.28);
+    }
+
+    button.secondary {
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--text);
+      border: 1px solid var(--line);
+      box-shadow: none;
+    }
+
+    button:hover { transform: translateY(-2px); }
+
+    .game-wrap {
+      display: grid;
+      gap: 14px;
+    }
+
+    .board {
+      position: relative;
+      aspect-ratio: 1;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 10px;
+      padding: 10px;
+      border-radius: 24px;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,0.85), rgba(246,250,255,0.95)),
+        radial-gradient(circle at 8% 16%, rgba(58,122,254,0.12), transparent 28%),
+        radial-gradient(circle at 92% 84%, rgba(139,179,255,0.14), transparent 28%);
+      border: 1px solid rgba(255,255,255,0.8);
+      box-shadow: var(--shadow);
+      touch-action: none;
+      overflow: hidden;
+    }
+
+    .board::before,
+    .board::after {
+      content: '';
+      position: absolute;
+      inset: -25%;
+      background:
+        repeating-radial-gradient(ellipse at 30% 40%, transparent 0 28px, rgba(36,47,78,0.05) 29px 31px, transparent 32px 58px);
+      transform: rotate(18deg);
+      pointer-events: none;
+    }
+
+    .board::after {
+      transform: rotate(-34deg) scale(1.1);
+      opacity: 0.65;
+    }
+
+    .cell {
+      position: relative;
+      z-index: 1;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(36, 47, 78, 0.1);
+    }
+
+    .tile {
+      position: absolute;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      border-radius: 18px;
+      font-weight: 950;
+      font-size: clamp(25px, 8vw, 50px);
+      letter-spacing: -0.05em;
+      color: #231f20;
+      box-shadow: 0 8px 20px rgba(28, 42, 74, 0.16);
+      transition: transform 0.13s ease, left 0.13s ease, top 0.13s ease;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.82);
+    }
+
+    .tile::before {
+      content: '';
+      position: absolute;
+      inset: -30%;
+      background:
+        radial-gradient(circle at 24% 30%, rgba(255,255,255,0.46), transparent 16%),
+        repeating-radial-gradient(ellipse at 45% 45%, transparent 0 22px, rgba(35,46,74,0.12) 23px 24px, transparent 25px 43px);
+      transform: rotate(var(--r, 20deg));
+      opacity: 0.5;
+    }
+
+    .tile span {
+      position: relative;
+      z-index: 1;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.42);
+    }
+
+    .v2 { background: linear-gradient(135deg, #ffffff, #eef3ff); }
+    .v4 { background: linear-gradient(135deg, #f8fbff, #dce8ff); }
+    .v8 { background: linear-gradient(135deg, #eef5ff, #c4d8ff); }
+    .v16 { background: linear-gradient(135deg, #e6f0ff, #abc8ff); }
+    .v32 { background: linear-gradient(135deg, #dce9ff, #8fb5ff); }
+    .v64 { background: linear-gradient(135deg, #d2e3ff, #6f9bff); color: white; }
+    .v128 { background: linear-gradient(135deg, #aac8ff, #497df3); color: white; }
+    .v256 { background: linear-gradient(135deg, #8ab3ff, #2f67df); color: white; }
+    .v512 { background: linear-gradient(135deg, #719ef5, #234fb4); color: white; }
+    .v1024 { background: linear-gradient(135deg, #5a8cf0, #1b3f94); color: white; font-size: clamp(20px, 7vw, 42px); }
+    .v2048 { background: linear-gradient(135deg, #446ed5, #142f78); color: white; font-size: clamp(20px, 7vw, 42px); }
+    .v4096, .v8192 { background: linear-gradient(135deg, #101a34, #2d4f9f); color: white; font-size: clamp(18px, 6vw, 36px); }
+
+    .message {
+      min-height: 96px;
+      background: rgba(255,255,255,0.9);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 18px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .message strong {
+      font-size: 18px;
+    }
+
+    .message p {
+      color: var(--text);
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .focus-note {
+      padding: 16px 18px;
+      border-radius: 18px;
+      border: 1px solid rgba(58, 122, 254, 0.2);
+      background: linear-gradient(135deg, rgba(58,122,254,0.08), rgba(139,179,255,0.14));
+      color: #1a2f62;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .focus-note strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 15px;
+      color: #18306a;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(39,33,31,0.35);
+      backdrop-filter: blur(8px);
+    }
+
+    .modal.show { display: flex; }
+
+    .modal-card {
+      width: min(440px, 100%);
+      background: #fffaf4;
+      border-radius: 30px;
+      padding: 26px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,0.8);
+    }
+
+    .modal-card h2 {
+      margin: 0 0 10px;
+      font-size: 34px;
+      letter-spacing: -0.05em;
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      .top { grid-template-columns: 1fr; }
+      .stats { min-width: 0; }
+      .panel { border-radius: 22px; padding: 16px; }
+      .board { gap: 8px; padding: 8px; border-radius: 22px; }
+      .cell, .tile { border-radius: 16px; }
+      .hero-note { grid-template-columns: 1fr; }
+      .sections { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="neuro-bg" aria-hidden="true">
+    <svg viewBox="0 0 1000 1000" preserveAspectRatio="none">
+      <path d="M-80 170 C 120 20, 250 340, 420 190 S 730 80, 1090 240" fill="none" stroke="#9b5de5" stroke-width="4" opacity="0.24"/>
+      <path d="M-40 600 C 180 430, 280 850, 510 610 S 790 390, 1050 700" fill="none" stroke="#f15bb5" stroke-width="4" opacity="0.22"/>
+      <path d="M80 1060 C 180 780, 390 890, 480 700 S 740 520, 930 850" fill="none" stroke="#00bbf9" stroke-width="4" opacity="0.22"/>
+      <circle cx="170" cy="200" r="60" fill="#9b5de5" opacity="0.08"/>
+      <circle cx="780" cy="220" r="90" fill="#f15bb5" opacity="0.08"/>
+      <circle cx="600" cy="760" r="120" fill="#00bbf9" opacity="0.07"/>
+    </svg>
+  </div>
+
+  <main class="app">
+    <section class="panel landing" id="welcome">
+      <span class="eyebrow">Нейро 2048 • Практика мышления</span>
+      <h2>Мини-лендинг игры и тренажер системного мышления в одном экране</h2>
+      <p class="lead">
+        Играйте в 2048 с нейро-атмосферой, отслеживайте свои решения и превращайте каждый раунд
+        в короткую практику профессионального роста: фокус, приоритизация и стратегия.
+      </p>
+      <div class="hero-actions">
+        <button id="startGameBtn">Начать игру</button>
+        <button class="secondary" id="scrollInfoBtn">Как это работает</button>
+      </div>
+      <div class="hero-note">
+        <div class="hero-chip">Формат: 3-5 минут в день</div>
+        <div class="hero-chip">Фокус: стратегия вместо хаоса</div>
+        <div class="hero-chip">Результат: осознанные решения</div>
+      </div>
+    </section>
+
+    <section class="sections" id="about">
+      <article class="section-card">
+        <h3>Для кого</h3>
+        <p>Для участников, которым интересно развиваться в профессиональной системе через игровые микро-практики.</p>
+      </article>
+      <article class="section-card">
+        <h3>Что внутри</h3>
+        <p>Полноценная 2048-игра: свайпы, счет, рекорд, шаг назад, достижения и вдохновляющие сообщения.</p>
+      </article>
+      <article class="section-card">
+        <h3>Как внедрить в развитие</h3>
+        <p>После каждой партии фиксируйте 1 инсайт: какое решение усилило систему, а какое ее перегрузило.</p>
+      </article>
+    </section>
+
+    <section class="game-shell" id="game">
+    <section class="top">
+      <div class="panel">
+        <h1>Нейро 2048</h1>
+        <p>Соединяйте одинаковые плитки, выращивайте узор и открывайте вдохновляющие послания с достижения 128.</p>
+      </div>
+      <div class="panel stats">
+        <div class="stat"><span>Счет</span><strong id="score">0</strong></div>
+        <div class="stat"><span>Рекорд</span><strong id="best">0</strong></div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <button id="newGameBtn">Новая игра</button>
+      <button class="secondary" id="undoBtn">Шаг назад</button>
+    </section>
+
+    <section class="game-wrap">
+      <div class="board" id="board" aria-label="Игровое поле 2048"></div>
+      <div class="message" id="message">
+        <strong>Нейрографический старт</strong>
+        <p>Каждый ход — это линия. Каждое соединение — новый смысл.</p>
+      </div>
+      <div class="focus-note">
+        <strong>Трек профессионального развития</strong>
+        Если вам откликается рост через систему, фиксируйте после каждой партии 1 инсайт: где вы действовали стратегично, а где спешили. Это превращает игру в навык принятия решений.
+      </div>
+      <div class="hint">Управление: стрелки на клавиатуре или свайпы на телефоне.</div>
+    </section>
+    </section>
+  </main>
+
+  <div class="modal" id="modal">
+    <div class="modal-card">
+      <h2 id="modalTitle">Игра завершена</h2>
+      <p id="modalText">Поле заполнено, но ваша линия уже создала новый опыт.</p>
+      <br />
+      <button id="modalBtn">Начать заново</button>
+    </div>
+  </div>
+
+  <script>
+    const SIZE = 4;
+    const boardEl = document.getElementById('board');
+    const scoreEl = document.getElementById('score');
+    const bestEl = document.getElementById('best');
+    const messageEl = document.getElementById('message');
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalText = document.getElementById('modalText');
+    const startGameBtn = document.getElementById('startGameBtn');
+    const scrollInfoBtn = document.getElementById('scrollInfoBtn');
+
+    let grid = [];
+    let score = 0;
+    let best = Number(localStorage.getItem('neuro2048Best') || 0);
+    let previousState = null;
+    let achieved = new Set(JSON.parse(localStorage.getItem('neuro2048Achieved') || '[]'));
+    let moveCount = 0;
+
+    const moveMessages = [
+      ['Ход зафиксирован', 'Двигайтесь спокойно: устойчивость побеждает суету.'],
+      ['Еще один шаг', 'Сильная стратегия собирается из маленьких решений.'],
+      ['Ритм сохранен', 'Поддерживайте фокус и не перегружайте поле лишними движениями.'],
+      ['Система в процессе', 'Каждый ход тренирует приоритизацию и видение на 2 шага вперед.']
+    ];
+
+    const messages = {
+      64: {
+        title: '64 — уверенный фундамент',
+        text: 'Вы выстроили базовую систему. Это момент, когда случайность начинает уступать стратегии.'
+      },
+      128: {
+        title: '128 — уровень осознанной стратегии',
+        text: 'Вы стабилизировали игру и уже видите поле как систему. Если интересен профессиональный рост: ведите журнал решений и отмечайте, где вы выбираете приоритет вместо импульса.'
+      },
+      256: {
+        title: '256 — энергия собралась',
+        text: 'То, что казалось разрозненным, начинает складываться в опору. Ваш фокус становится сильнее.'
+      },
+      512: {
+        title: '512 — пространство отвечает',
+        text: 'Когда внутри появляется порядок, внешний мир начинает отражать новые возможности.'
+      },
+      1024: {
+        title: '1024 — линия смысла',
+        text: 'Вы видите больше, чем цифры. Вы видите траекторию, выбор и собственную силу создавать форму.'
+      },
+      2048: {
+        title: '2048 — нейрографический прорыв',
+        text: 'Вы дошли до состояния целостности. Зафиксируйте это ощущение: я могу, я создаю, я выбираю.'
+      },
+      4096: {
+        title: '4096 — мастер пространства',
+        text: 'Вы вышли за пределы стандартной цели. Теперь игра стала практикой расширения.'
+      },
+      8192: {
+        title: '8192 — бесконечный поток',
+        text: 'Ваш узор больше не заканчивается числом. Он продолжается в новых решениях и смелых действиях.'
+      }
+    };
+
+    function emptyGrid() {
+      return Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
+    }
+
+    function setupBoardCells() {
+      boardEl.innerHTML = '';
+      for (let i = 0; i < SIZE * SIZE; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        boardEl.appendChild(cell);
+      }
+    }
+
+    function newGame() {
+      grid = emptyGrid();
+      score = 0;
+      moveCount = 0;
+      previousState = null;
+      addRandomTile();
+      addRandomTile();
+      render();
+      setMessage('Нейрографический старт', 'Каждый ход — это линия. Каждое соединение — новый смысл.');
+      closeModal();
+    }
+
+    function savePrevious() {
+      previousState = {
+        grid: grid.map(row => [...row]),
+        score
+      };
+    }
+
+    function undo() {
+      if (!previousState) return;
+      grid = previousState.grid.map(row => [...row]);
+      score = previousState.score;
+      previousState = null;
+      render();
+      setMessage('Шаг назад', 'Иногда бережный откат — это тоже часть красивого маршрута.');
+    }
+
+    function addRandomTile() {
+      const empty = [];
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (grid[r][c] === 0) empty.push({ r, c });
+        }
+      }
+      if (!empty.length) return;
+      const { r, c } = empty[Math.floor(Math.random() * empty.length)];
+      grid[r][c] = Math.random() < 0.9 ? 2 : 4;
+    }
+
+    function render() {
+      setupBoardCells();
+      const boardSize = boardEl.clientWidth;
+      const gap = window.innerWidth <= 640 ? 8 : 12;
+      const pad = window.innerWidth <= 640 ? 8 : 12;
+      const tileSize = (boardSize - pad * 2 - gap * 3) / 4;
+
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const value = grid[r][c];
+          if (!value) continue;
+
+          const tile = document.createElement('div');
+          tile.className = `tile v${value}`;
+          tile.style.width = `${tileSize}px`;
+          tile.style.height = `${tileSize}px`;
+          tile.style.left = `${pad + c * (tileSize + gap)}px`;
+          tile.style.top = `${pad + r * (tileSize + gap)}px`;
+          tile.style.setProperty('--r', `${(r * 43 + c * 29 + value) % 180}deg`);
+          tile.innerHTML = `<span>${value}</span>`;
+          boardEl.appendChild(tile);
+        }
+      }
+
+      scoreEl.textContent = score;
+      best = Math.max(best, score);
+      bestEl.textContent = best;
+      localStorage.setItem('neuro2048Best', best);
+    }
+
+    function setMessage(title, text) {
+      messageEl.innerHTML = `<strong>${title}</strong><p>${text}</p>`;
+    }
+
+    function slide(row) {
+      const filtered = row.filter(Boolean);
+      const merged = [];
+      let gained = 0;
+      let newAchievements = [];
+
+      for (let i = 0; i < filtered.length; i++) {
+        if (filtered[i] === filtered[i + 1]) {
+          const newValue = filtered[i] * 2;
+          merged.push(newValue);
+          gained += newValue;
+          if (newValue >= 64 && !achieved.has(newValue)) {
+            achieved.add(newValue);
+            newAchievements.push(newValue);
+          }
+          i++;
+        } else {
+          merged.push(filtered[i]);
+        }
+      }
+
+      while (merged.length < SIZE) merged.push(0);
+      return { row: merged, gained, newAchievements };
+    }
+
+    function rotateGrid(g) {
+      return g[0].map((_, c) => g.map(row => row[c]).reverse());
+    }
+
+    function move(direction) {
+      savePrevious();
+      const before = JSON.stringify(grid);
+      let work = grid.map(row => [...row]);
+      let rotations = { left: 0, up: 1, right: 2, down: 3 }[direction];
+      let gained = 0;
+      let newAchievements = [];
+
+      for (let i = 0; i < rotations; i++) work = rotateGrid(work);
+
+      work = work.map(row => {
+        const result = slide(row);
+        gained += result.gained;
+        newAchievements.push(...result.newAchievements);
+        return result.row;
+      });
+
+      for (let i = 0; i < (4 - rotations) % 4; i++) work = rotateGrid(work);
+      grid = work;
+
+      if (JSON.stringify(grid) === before) {
+        previousState = null;
+        return;
+      }
+
+      moveCount += 1;
+      score += gained;
+      handleAchievement(newAchievements);
+      addRandomTile();
+      render();
+      localStorage.setItem('neuro2048Achieved', JSON.stringify([...achieved]));
+
+      if (!canMove()) showModal('Игра завершена', 'Поле заполнено. Но даже завершенный узор остается опытом, который можно перенести в жизнь.');
+    }
+
+    function handleAchievement(values) {
+      if (!values.length) {
+        const msg = moveMessages[Math.floor(Math.random() * moveMessages.length)];
+        setMessage(`${msg[0]} · ход ${moveCount}`, msg[1]);
+        return;
+      }
+
+      const max = Math.max(...values);
+      const msg = messages[max] || {
+        title: `${max} — новый уровень`,
+        text: 'Вы открыли новый масштаб. Продолжайте соединять линии, смыслы и возможности.'
+      };
+      setMessage(msg.title, msg.text);
+      if (max === 2048) showModal('2048 достигнуто!', messages[2048].text);
+    }
+
+    function canMove() {
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (grid[r][c] === 0) return true;
+          if (c < SIZE - 1 && grid[r][c] === grid[r][c + 1]) return true;
+          if (r < SIZE - 1 && grid[r][c] === grid[r + 1][c]) return true;
+        }
+      }
+      return false;
+    }
+
+    function showModal(title, text) {
+      modalTitle.textContent = title;
+      modalText.textContent = text;
+      modal.classList.add('show');
+    }
+
+    function closeModal() {
+      modal.classList.remove('show');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const keys = {
+        ArrowLeft: 'left',
+        ArrowRight: 'right',
+        ArrowUp: 'up',
+        ArrowDown: 'down'
+      };
+      if (keys[e.key]) {
+        e.preventDefault();
+        move(keys[e.key]);
+      }
+    });
+
+    let startX = 0;
+    let startY = 0;
+
+    boardEl.addEventListener('touchstart', (e) => {
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+
+    boardEl.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 28) return;
+      if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left');
+      else move(dy > 0 ? 'down' : 'up');
+    });
+
+    document.getElementById('newGameBtn').addEventListener('click', newGame);
+    document.getElementById('undoBtn').addEventListener('click', undo);
+    document.getElementById('modalBtn').addEventListener('click', newGame);
+    startGameBtn.addEventListener('click', () => {
+      document.getElementById('game').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setMessage('Добро пожаловать в практику', 'Сделайте первый ход и наблюдайте, как система реагирует на ваши решения.');
+    });
+    scrollInfoBtn.addEventListener('click', () => {
+      document.getElementById('about').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    window.addEventListener('resize', render);
+
+    bestEl.textContent = best;
+    newGame();
+  </script>
+</body>
+</html>
